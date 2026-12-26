@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Quadratura, corrida fractal</title>
+<meta name="description" content="Um pequeno homem de prata corre por catedrais, espirais, mandalas e cânions fractais que se abrem sem fim. Segure Shift e vá para onde quiser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quadratura, corrida fractal">
+<meta property="og:description" content="Passeio infinito dentro de fractais psicodélicos, direto no navegador.">
+<meta property="og:url" content="https://lannks.github.io/quadratura/">
+<meta property="og:image" content="https://lannks.github.io/quadratura/capa.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Monoton;src:url(fontes/monoton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Chakra Petch";font-weight:400;src:url(fontes/chakra-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Chakra Petch";font-weight:500;src:url(fontes/chakra-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Chakra Petch";font-weight:600;src:url(fontes/chakra-600.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--cor:#f5e642;--breu:#07040d;--prata:#eef1f7;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--breu);color:var(--prata);font:500 16px/1.4 "Chakra Petch",ui-sans-serif,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:0;background:none}
+:focus-visible{outline:3px solid var(--cor);outline-offset:4px}
+[hidden]{display:none!important}
+.camada{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;pointer-events:none}
+body[data-tela=menu] #menu,body[data-tela=jogo] #hud,body[data-tela=pausa] #pausa,body[data-tela=erro] #falha{opacity:1;visibility:visible;transition:opacity .35s;pointer-events:auto}
+.solido{min-height:52px;padding:0 28px;background:var(--cor);color:#0a0610;font-weight:600;font-size:18px;box-shadow:0 0 0 4px var(--breu),0 0 0 6px var(--cor)}
+.solido:hover{background:#fff;box-shadow:0 0 0 4px var(--breu),0 0 0 6px #fff}
+.liso{min-height:48px;padding:0 20px;background:var(--breu);border:2px solid #ffffff59}
+.liso:hover{border-color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-tela="menu">
+<canvas id="tela" aria-label="Mundo fractal infinito"></canvas>
+
+<style>
+#menu{display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:calc(26px + var(--st)) max(24px,var(--sr)) calc(22px + var(--sb)) max(24px,var(--sl));background:linear-gradient(#07040dd9,#07040d00 34%,#07040d00 46%,#07040de6 78%,#07040df5)}
+#ajustes{flex:none}
+#menu header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+h1{margin:0;font:400 clamp(38px,6.6vw,84px)/1 Monoton,"Chakra Petch",sans-serif;color:var(--prata);letter-spacing:.01em}
+#menu header p{margin:10px 0 0;max-width:44ch;font-size:17px;text-shadow:0 1px 8px #000}
+#menu footer{display:grid;gap:16px;justify-items:center}
+#fases{display:flex;gap:18px;max-width:100%;overflow-x:auto;scroll-snap-type:x proximity;padding:10px 12px;scrollbar-width:none}
+#fases::-webkit-scrollbar{display:none}
+.fase{flex:none;width:clamp(104px,11vw,148px);padding:0;text-align:left;scroll-snap-align:center;display:grid;gap:2px}
+.fase .q{display:block;aspect-ratio:1;border:2px solid #ffffff40;padding:5px;background:var(--breu);margin-bottom:6px;transition:padding .2s}
+.fase img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(.8)}
+.fase:hover img,.fase[aria-checked=true] img{filter:none}
+.fase[aria-checked=true] .q{border-color:var(--c);box-shadow:0 0 0 4px var(--breu),0 0 0 6px var(--c)}
+.fase b{font-weight:600;font-size:17px;line-height:1.2}
+.partida{display:flex;align-items:center;justify-content:center;gap:14px 26px;flex-wrap:wrap}
+.partida p{margin:0;max-width:38ch;font-size:16px;color:#dfe2ec}
+.aviso{margin:0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;font-size:14px;color:#c9cbd6;text-align:center}
+.chave{display:inline-flex;gap:8px;align-items:center;min-height:32px;color:var(--prata);cursor:pointer}
+.chave input{appearance:none;width:22px;height:22px;margin:0;border:2px solid #ffffff80;background:var(--breu);cursor:pointer}
+.chave input:checked{border-color:var(--cor);background:linear-gradient(var(--cor),var(--cor)) center/10px 10px no-repeat var(--breu)}
+@media (max-width:640px){h1{font-size:clamp(26px,8vw,54px)}#ajustes{padding:0 12px;min-height:44px}#menu{padding-inline:max(16px,var(--sl)) max(16px,var(--sr))}#menu header p{font-size:16px}#fases{gap:14px;width:100%}.partida p{display:none}.solido{width:100%}.partida{width:100%;padding:0 6px}}
+@media (max-height:560px){#menu header p,.partida p{display:none}h1{font-size:34px}.fase{width:84px}#menu footer{gap:8px}#menu{padding-top:12px;padding-bottom:10px}}
+</style>
+<main id="menu" class="camada">
+  <header>
+    <div><h1>Quadratura</h1><p id="lema">Segure Shift e corra para onde quiser. Cada estrutura esconde outra dentro, em todas as direções, sem fim.</p></div>
+    <button class="liso" id="ajustes">Ajustes</button>
+  </header>
+  <footer>
+    <div id="fases" role="radiogroup" aria-label="Escolha a fase"></div>
+    <div class="partida"><p id="sobre"></p><button class="solido" id="jogar">Entrar</button></div>
+    <p class="aviso"><span>Cores fortes e movimento rápido. Se você é sensível a luzes, ligue:</span><label class="chave"><input type="checkbox" id="calmo2">Reduzir efeitos</label></p>
+  </footer>
+</main>
+
+<style>
+#hud{pointer-events:none!important;text-shadow:0 0 2px #000,0 1px 10px #000;transition:opacity .35s}
+.limpo #hud>*:not(#correr){opacity:0}
+#bpausa{pointer-events:auto;position:absolute;top:calc(16px + var(--st));right:calc(18px + var(--sr));width:48px;height:48px;background:#07040d80;border:2px solid #ffffff59;display:grid;place-items:center;transition:opacity .6s}
+.parado #bpausa{opacity:0}body.parado[data-tela=jogo]{cursor:none}
+#bpausa::before{content:"";width:14px;height:16px;border-inline:5px solid #fff}
+#dica{position:absolute;left:50%;bottom:calc(9% + var(--sb));transform:translateX(-50%);margin:0;padding:10px 18px;background:#07040dd9;font-size:18px;text-align:center;width:max-content;max-width:min(88vw,640px);text-shadow:none;transition:opacity .4s}
+#dica.some{opacity:0}
+#correr{display:none;pointer-events:auto;touch-action:none;position:absolute;right:calc(22px + var(--sr));bottom:calc(30px + var(--sb));width:104px;height:104px;background:#07040db3;border:2px solid var(--cor);font-weight:600;font-size:18px;text-shadow:none}
+.toque #correr{display:block}.toque #dica{bottom:calc(160px + var(--sb))}
+#correr.on{background:var(--cor);color:#0a0610}
+</style>
+<section id="hud" class="camada" aria-label="Controles">
+  <button id="bpausa" aria-label="Pausar"></button>
+  <p id="dica" class="some"></p>
+  <button id="correr">Correr</button>
+</section>
+
+<style>
+#pausa{display:grid;place-items:center;padding:16px;background:#07040d8c;overflow:auto}
+.caixa{width:min(760px,100%);padding:clamp(18px,3vw,32px);background:var(--breu);border:2px solid var(--cor);outline:2px solid var(--cor);outline-offset:4px;display:grid;gap:18px;margin:auto}
+.caixa h2{margin:0;font-weight:600;font-size:32px;line-height:1.05}
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px 32px}
+.campo{display:grid;gap:6px;margin-bottom:14px}
+.campo input[type=range]{width:100%;height:32px;accent-color:var(--cor)}
+.campo select{height:46px;padding:0 12px;background:#171024;border:2px solid #ffffff59;border-radius:0;font-size:16px}
+.teclas{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;align-content:start;font-size:15.5px}
+.teclas dt{font-weight:600;color:var(--cor)}.teclas dd{margin:0}
+.acoes{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+[data-aj] .so-jogo{display:none}
+.toque .teclas{display:none}
+#falha{display:grid;place-items:center;padding:24px;background:var(--breu);text-align:center}
+#falha p{max-width:44ch;font-size:18px}
+#espera{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:10px 18px;background:#07040dd9;font-size:17px}
+</style>
+<section id="pausa" class="camada" role="dialog" aria-label="Pausa e ajustes">
+  <div class="caixa">
+    <h2 id="tit">Pausado</h2>
+    <div class="duas">
+      <div>
+        <label class="campo" for="musica">Trilha<input type="range" id="musica" min="0" max="100"></label>
+        <label class="campo" for="passos">Passos<input type="range" id="passos" min="0" max="100"></label>
+        <label class="campo" for="qualidade">Qualidade da imagem<select id="qualidade"><option value="auto">Automática</option><option value="leve">Leve</option><option value="media">Média</option><option value="alta">Alta</option><option value="maxima">Máxima</option></select></label>
+        <label class="chave"><input type="checkbox" id="calmo">Reduzir efeitos</label>
+      </div>
+      <dl class="teclas">
+        <dt>Shift</dt><dd>Segure para correr. Um toque curto trava a corrida; outro solta.</dd>
+        <dt>Mouse</dt><dd>Olha e vai para qualquer direção.</dd>
+        <dt>W</dt><dd>Anda devagar.</dd>
+        <dt>A e D</dt><dd>Viram. As setas também viram e inclinam.</dd>
+        <dt>S</dt><dd>Meia-volta.</dd>
+        <dt>Q e E</dt><dd>Giram o horizonte.</dd>
+        <dt>H, F, M</dt><dd>Esconde os botões, tela cheia, silencia a trilha.</dd>
+        <dt>Esc</dt><dd>Pausa.</dd>
+      </dl>
+    </div>
+    <div class="acoes"><button class="solido" id="continuar">Continuar</button><button class="liso so-jogo" id="sair">Trocar de fase</button><button class="liso" id="cheia">Tela cheia</button></div>
+  </div>
+</section>
+<section id="falha" class="camada"><p id="erro">Este jogo precisa de WebGL 2. Abra em um Chrome, Edge, Firefox ou Safari atual, com a aceleração de vídeo ligada.</p></section>
+<p id="espera" hidden>Montando o universo…</p>
+
+<script src="js/cores.js"></script>
+<script src="js/receitas.js"></script>
+<script src="js/mundos.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/fractal.js"></script>
+<script src="js/voo.js"></script>
+<script src="js/homem.js"></script>
+<script src="js/som.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/jogo.js"></script>
+</body>
+</html>
